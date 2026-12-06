@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+
+# shellcheck source=../lib/safe_paths.sh
+. "$ROOT_DIR/lib/safe_paths.sh"
+# shellcheck source=../lib/tar_ops.sh
+. "$ROOT_DIR/lib/tar_ops.sh"
+
+usage() {
+    cat <<'USAGE'
+Usage: tarx <command> <archive> <path> [options]
+
+Commands:
+  create   Create archive from a directory
+  extract  Extract archive into a directory
+  list     List safe member names
+
+Options:
+  -h, --help  Show this help
+
+Examples:
+  tarx create backup.tar ./src
+  tarx extract backup.tar ./restore
+USAGE
+}
+
+die() {
+    printf 'tarx: %s\n' "$*" >&2
+    exit 2
+}
+
+need_arg() {
+    if [ "$#" -lt 2 ]; then
+        die "missing arguments"
+    fi
+}
+
+main() {
+    if [ "$#" -eq 0 ]; then
+        usage
+        exit 2
+    fi
+    case "$1" in
+        -h|--help)
+            usage
+            ;;
+        create)
+            shift
+            need_arg "$@"
+            create_archive "$1" "$2"
+            ;;
+        extract)
+            shift
+            need_arg "$@"
+            extract_archive "$1" "$2"
+            ;;
+        list)
+            shift
+            need_arg "$@"
+            list_archive "$1"
+            ;;
+        *)
+            die "unknown command: $1"
+            ;;
+    esac
+}
+
+main "$@"
